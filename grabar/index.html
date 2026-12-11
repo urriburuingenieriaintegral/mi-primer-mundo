@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grabar voz · Mi Primer Mundo</title>
+<style>
+  body { margin: 0; background: #fff8ec; color: #33302e; font: 600 18px system-ui, sans-serif; text-align: center; }
+  main { max-width: 640px; margin: 0 auto; padding: 24px; }
+  .card { background: #fff; border-radius: 28px; box-shadow: 0 8px 24px #5b42211f; padding: 24px; }
+  #say { font-size: 56px; margin: 8px 0 20px; }
+  button { font: inherit; border: 0; border-radius: 999px; min-height: 64px; padding: 0 28px; margin: 6px; background: #eadfcd; color: inherit; cursor: pointer; }
+  button:disabled { opacity: .4; cursor: default; }
+  #rec { background: #33302e; color: #fff; min-width: 220px; }
+  #rec.on { background: #b8432c; }
+  #list { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  #list button { min-height: 40px; padding: 0 14px; margin: 0; font-size: 15px; }
+  #list button.done { background: #bfe5c8; }
+  #list button[aria-current="true"] { outline: 3px solid #1f5f99; }
+</style>
+<main>
+  <h1>Grabar la voz</h1>
+  <p>Busca un lugar sin ruido y habla a un palmo del micrófono, despacio y con cariño.<br>Puedes hacerlo de a pocos: lo grabado queda guardado.</p>
+  <div class="card">
+    <div id="hint"></div>
+    <div id="say"></div>
+    <button id="rec">🎙️ Grabar</button>
+    <div>
+      <button id="prev">◀ Anterior</button>
+      <button id="play">▶ Escuchar</button>
+      <button id="next">Siguiente ▶</button>
+    </div>
+    <p id="status" role="status"></p>
+  </div>
+  <div id="list"></div>
+  <p><button id="apply">✅ Poner en la app</button></p>
+</main>
+<script>
+// null en la laptop; en la versión para el celular se reemplaza por la lista de frases.
+const FRASES = [{"id":"a","group":"Letras","say":"a","hint":"Letra A"},{"id":"be","group":"Letras","say":"be","hint":"Letra B"},{"id":"ce","group":"Letras","say":"ce","hint":"Letra C"},{"id":"de","group":"Letras","say":"de","hint":"Letra D"},{"id":"e","group":"Letras","say":"e","hint":"Letra E"},{"id":"efe","group":"Letras","say":"efe","hint":"Letra F"},{"id":"ge","group":"Letras","say":"ge","hint":"Letra G"},{"id":"hache","group":"Letras","say":"hache","hint":"Letra H"},{"id":"i","group":"Letras","say":"i","hint":"Letra I"},{"id":"jota","group":"Letras","say":"jota","hint":"Letra J"},{"id":"ka","group":"Letras","say":"ka","hint":"Letra K"},{"id":"ele","group":"Letras","say":"ele","hint":"Letra L"},{"id":"eme","group":"Letras","say":"eme","hint":"Letra M"},{"id":"ene","group":"Letras","say":"ene","hint":"Letra N"},{"id":"enye","group":"Letras","say":"eñe","hint":"Letra Ñ"},{"id":"o","group":"Letras","say":"o","hint":"Letra O"},{"id":"pe","group":"Letras","say":"pe","hint":"Letra P"},{"id":"cu","group":"Letras","say":"cu","hint":"Letra Q"},{"id":"erre","group":"Letras","say":"erre","hint":"Letra R"},{"id":"ese","group":"Letras","say":"ese","hint":"Letra S"},{"id":"te","group":"Letras","say":"te","hint":"Letra T"},{"id":"u","group":"Letras","say":"u","hint":"Letra U"},{"id":"uve","group":"Letras","say":"uve","hint":"Letra V"},{"id":"doble-u","group":"Letras","say":"doble u","hint":"Letra W"},{"id":"equis","group":"Letras","say":"equis","hint":"Letra X"},{"id":"ye","group":"Letras","say":"ye","hint":"Letra Y"},{"id":"zeta","group":"Letras","say":"zeta","hint":"Letra Z"},{"id":"uno","group":"Números","say":"uno","hint":"Número 1"},{"id":"dos","group":"Números","say":"dos","hint":"Número 2"},{"id":"tres","group":"Números","say":"tres","hint":"Número 3"},{"id":"cuatro","group":"Números","say":"cuatro","hint":"Número 4"},{"id":"cinco","group":"Números","say":"cinco","hint":"Número 5"},{"id":"seis","group":"Números","say":"seis","hint":"Número 6"},{"id":"siete","group":"Números","say":"siete","hint":"Número 7"},{"id":"ocho","group":"Números","say":"ocho","hint":"Número 8"},{"id":"nueve","group":"Números","say":"nueve","hint":"Número 9"},{"id":"diez","group":"Números","say":"diez","hint":"Número 10"},{"id":"once","group":"Números","say":"once","hint":"Número 11"},{"id":"doce","group":"Números","say":"doce","hint":"Número 12"},{"id":"trece","group":"Números","say":"trece","hint":"Número 13"},{"id":"catorce","group":"Números","say":"catorce","hint":"Número 14"},{"id":"quince","group":"Números","say":"quince","hint":"Número 15"},{"id":"dieciseis","group":"Números","say":"dieciséis","hint":"Número 16"},{"id":"diecisiete","group":"Números","say":"diecisiete","hint":"Número 17"},{"id":"dieciocho","group":"Números","say":"dieciocho","hint":"Número 18"},{"id":"diecinueve","group":"Números","say":"diecinueve","hint":"Número 19"},{"id":"veinte","group":"Números","say":"veinte","hint":"Número 20"},{"id":"muy-bien","group":"Felicitaciones","say":"¡Muy bien!","hint":"Con alegría"},{"id":"excelente","group":"Felicitaciones","say":"¡Excelente!","hint":"Con alegría"},{"id":"lo-lograste","group":"Felicitaciones","say":"¡Lo lograste!","hint":"Con alegría"},{"id":"que-bien","group":"Felicitaciones","say":"¡Qué bien!","hint":"Con alegría"},{"id":"genial","group":"Felicitaciones","say":"¡Genial!","hint":"Con alegría"},{"id":"casi-intenta-otra-vez","group":"Ánimos","say":"Casi, ¡intenta otra vez!","hint":"Con voz suave"},{"id":"probemos-de-nuevo","group":"Ánimos","say":"Probemos de nuevo.","hint":"Con voz suave"},{"id":"tu-puedes-mira-bien","group":"Ánimos","say":"Tú puedes, mira bien.","hint":"Con voz suave"},{"id":"hola-jugamos","group":"Otras frases","say":"¡Hola! ¿Jugamos?","hint":"Saludo"},{"id":"ganaste-una-estrella-grande","group":"Otras frases","say":"¡Ganaste una estrella grande!","hint":"Premio"},{"id":"terminaste-que-bien-jugaste","group":"Otras frases","say":"¡Terminaste! ¡Qué bien jugaste!","hint":"Fin de ronda"},{"id":"hora-de-descansar","group":"Otras frases","say":"¡Hora de descansar!","hint":"Descanso"}];
+const $ = (id) => document.getElementById(id);
+let items = [], at = 0, recorder = null, limit;
+
+function show() {
+  const it = items[at];
+  $('hint').textContent = `${it.group} · ${it.hint} · di:`;
+  $('say').textContent = it.say;
+  $('play').disabled = !it.done;
+  $('prev').disabled = at === 0;
+  $('next').disabled = at === items.length - 1;
+  $('list').replaceChildren(...items.map((x, i) => {
+    const b = document.createElement('button');
+    b.textContent = x.say;
+    b.className = x.done ? 'done' : '';
+    b.setAttribute('aria-current', i === at);
+    b.onclick = () => { at = i; $('status').textContent = ''; show(); };
+    return b;
+  }));
+  $('status').dataset.count = `${items.filter((x) => x.done).length} de ${items.length}`;
+  if (!$('status').textContent) $('status').textContent = `Grabadas: ${$('status').dataset.count}`;
+}
+
+/** Recorta el silencio, nivela el volumen y convierte a WAV (se oye en cualquier celular). */
+async function toWav(blob) {
+  const ctx = new AudioContext();
+  const decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
+  await ctx.close();
+  const rate = 22050;
+  const off = new OfflineAudioContext(1, Math.ceil(decoded.duration * rate), rate);
+  const src = off.createBufferSource();
+  src.buffer = decoded;
+  src.connect(off.destination);
+  src.start();
+  const data = (await off.startRendering()).getChannelData(0);
+  const peak = data.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  if (peak < 0.02) return null;
+  const loud = (v) => Math.abs(v) > peak * 0.08;
+  const margin = Math.round(rate * 0.08);
+  const cut = data.slice(Math.max(0, data.findIndex(loud) - margin), data.findLastIndex(loud) + margin);
+  const view = new DataView(new ArrayBuffer(44 + cut.length * 2));
+  const text = (o, s) => [...s].forEach((c, i) => view.setUint8(o + i, c.charCodeAt(0)));
+  text(0, 'RIFF'); view.setUint32(4, 36 + cut.length * 2, true); text(8, 'WAVEfmt ');
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  text(36, 'data'); view.setUint32(40, cut.length * 2, true);
+  cut.forEach((v, i) => view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, (v / peak) * 0.9)) * 32767, true));
+  return new Blob([view], { type: 'audio/wav' });
+}
+
+/** En la laptop se guarda en la carpeta del proyecto; en el celular, en el propio celular. */
+const local = {
+  async list() { return (await fetch('/lista')).json(); },
+  async url(id) { return `/audio/${id}?${Date.now()}`; },
+  async save(id, wav) { return (await fetch(`/audio/${id}`, { method: 'POST', headers: { 'x-grabadora': '1' }, body: wav })).ok; },
+};
+
+let opening;
+function store(mode, action) {
+  opening ??= new Promise((ok, fail) => {
+    const r = indexedDB.open('mpm-voz', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('clips');
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => fail(r.error);
+  });
+  return opening.then((db) => new Promise((ok, fail) => {
+    const tx = db.transaction('clips', mode);
+    const request = action(tx.objectStore('clips'));
+    tx.oncomplete = () => ok(request.result);
+    tx.onerror = () => fail(tx.error);
+  }));
+}
+const phone = {
+  async list() {
+    const done = new Set(await store('readonly', (s) => s.getAllKeys()));
+    return FRASES.map((x) => ({ ...x, done: done.has(x.id) }));
+  },
+  async url(id) { return URL.createObjectURL(await store('readonly', (s) => s.get(id))); },
+  async save(id, wav) { await store('readwrite', (s) => s.put(wav, id)); return true; },
+};
+const db = FRASES ? phone : local;
+
+const listen = async () => new Audio(await db.url(items[at].id)).play();
+
+const base64 = (blob) => new Promise((ok) => {
+  const r = new FileReader();
+  r.onload = () => ok(r.result.split(',')[1]);
+  r.readAsDataURL(blob);
+});
+
+/** Junta todas las grabaciones en un solo archivo para enviarlo por WhatsApp. */
+async function pack() {
+  const clips = {};
+  for (const x of items.filter((i) => i.done)) clips[x.id] = await base64(await store('readonly', (s) => s.get(x.id)));
+  // Extensión .txt porque es de las pocas que el celular permite compartir.
+  return new File([JSON.stringify({ app: 'mpm-voz', clips })], 'voz-mi-primer-mundo.txt', { type: 'text/plain' });
+}
+
+$('rec').onclick = async () => {
+  if (recorder) return recorder.stop();
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch {
+    $('status').textContent = 'No hay permiso para el micrófono. Acéptalo arriba, junto a la dirección.';
+    return;
+  }
+  const chunks = [];
+  const target = at;
+  recorder = new MediaRecorder(stream);
+  recorder.ondataavailable = (e) => chunks.push(e.data);
+  recorder.onstop = async () => {
+    clearTimeout(limit);
+    stream.getTracks().forEach((t) => t.stop());
+    recorder = null;
+    $('rec').textContent = '🎙️ Grabar';
+    $('rec').className = '';
+    const wav = await toWav(new Blob(chunks));
+    if (!wav) { $('status').textContent = 'No se escuchó nada. Prueba otra vez, más cerca.'; return; }
+    const saved = await db.save(items[target].id, wav).catch(() => false);
+    if (!saved) { $('status').textContent = 'No se pudo guardar. Inténtalo otra vez.'; return; }
+    items[target].done = true;
+    $('status').textContent = 'Guardada. Escúchala y pasa a la siguiente.';
+    show();
+    if (at === target) listen();
+  };
+  recorder.start();
+  limit = setTimeout(() => recorder?.stop(), 8000);
+  $('rec').textContent = '⏹️ Parar';
+  $('rec').className = 'on';
+  $('status').textContent = 'Grabando…';
+};
+$('play').onclick = listen;
+$('prev').onclick = () => { at--; $('status').textContent = ''; show(); };
+$('next').onclick = () => { at++; $('status').textContent = ''; show(); };
+$('apply').onclick = async () => {
+  $('apply').disabled = true;
+  $('status').textContent = 'Preparando la app…';
+  const res = await fetch('/aplicar', { method: 'POST', headers: { 'x-grabadora': '1' } });
+  $('status').textContent = res.ok ? '¡Listo! Cierra la app y vuelve a abrirla para oír las voces nuevas.' : 'No se pudo preparar la app.';
+  $('apply').disabled = false;
+};
+if (FRASES) {
+  $('apply').textContent = '📤 Enviar mis grabaciones';
+  let ready = null;
+  $('apply').onclick = async () => {
+    if (!items.some((x) => x.done)) { $('status').textContent = 'Todavía no hay nada grabado.'; return; }
+    // El archivo se prepara antes: compartir tiene que ocurrir justo al tocar el botón.
+    if (!ready) {
+      $('status').textContent = 'Preparando…';
+      ready = await pack();
+      $('status').textContent = 'Listo. Toca otra vez para enviar.';
+      $('apply').textContent = '📤 Elegir a quién enviar';
+      return;
+    }
+    if (navigator.canShare?.({ files: [ready] })) {
+      await navigator.share({ files: [ready] }).catch(() => {});
+    } else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(ready);
+      a.download = ready.name;
+      a.click();
+      $('status').textContent = 'Se descargó el archivo. Envíalo por WhatsApp como documento.';
+    }
+    ready = null;
+    $('apply').textContent = '📤 Enviar mis grabaciones';
+  };
+}
+db.list().then((list) => {
+  items = list;
+  at = Math.max(0, items.findIndex((x) => !x.done));
+  show();
+});
+</script>
+</html>
